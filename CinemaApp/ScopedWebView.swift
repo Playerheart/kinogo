@@ -17,7 +17,7 @@ struct ScopedWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "ScopedBlock_v29",
+            forIdentifier: "ScopedBlock_v30",
             encodedContentRuleList: ScopedWebView.blockRulesJSON
         ) { list, _ in
             if let list = list { config.userContentController.add(list) }
@@ -67,87 +67,15 @@ struct ScopedWebView: UIViewRepresentable {
         function fixFilterButtons(){
         var btns=document.querySelectorAll('button:not([type])');
         for(var b=0;b<btns.length;b++){
-            if(btns[b].closest('.search-box') || btns[b].closest('.header__search') || btns[b].getAttribute('data-action')) continue;
+            if(btns[b].closest('.search-box') || btns[b].closest('.header__search')) continue;
             btns[b].setAttribute('type','button');
         }
-        var filterBtns=document.querySelectorAll('.js-xs-showsort, .js-xf-filter-toggle, .js-xs-sort, .js-xf-reset, .js-xf-close, .js-xf-close-null, .js-xf-clear');
-        for(var f=0;f<filterBtns.length;f++){
-            filterBtns[f].setAttribute('type','button');
-        }
-        }
-
-        function installMenuFallback(){
-        if(window.__menuFallbackInstalled)return;
-        window.__menuFallbackInstalled=true;
-
-        document.addEventListener('submit',function(e){
-            if(e.target && (e.target.closest('.xsort') || e.target.closest('.js-xf-groups') || e.target.closest('.xfilter-popup'))){
-                e.preventDefault();
-                e.stopPropagation();
-            }
-        },true);
-
-        document.addEventListener('click',function(e){
-            var t=e.target;
-            if(!t||!t.closest)return;
-
-            // Если клик по кнопке фильтра или внутри попапа фильтра — не мешаем родному JS сайта
-            if(t.closest('.js-xf-filter-toggle') || t.closest('.js-xf-filter') || t.closest('.xfilter-popup') || t.closest('.js-xf-reset')){
-                return;
-            }
-
-            // Разделы: Фильмы, По году, По странам, Сериалы, Дорамы
-            var navBtn=t.closest('.js-nav-button');
-            if(navBtn){
-                var grp=navBtn.closest('.js-nav-group');
-                if(grp){
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var wasOpen=grp.classList.contains('is-open');
-                    var all=document.querySelectorAll('.js-nav-group.is-open');
-                    for(var i=0;i<all.length;i++)all[i].classList.remove('is-open');
-                    if(!wasOpen)grp.classList.add('is-open');
-                }
-                return;
-            }
-
-            // Кнопка открытия списка сортировки
-            var sortBtn=t.closest('.js-xs-showsort');
-            if(sortBtn){
-                var sgrp=sortBtn.closest('.js-xs-group');
-                if(sgrp){
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.stopImmediatePropagation();
-                    sgrp.classList.toggle('is-open');
-                }
-                return;
-            }
-
-            // Выбор пункта сортировки — закрываем меню, но даём родному JS сработать
-            if(t.closest('.js-xs-sort')){
-                var openSort=document.querySelectorAll('.js-xs-group.is-open');
-                for(var s=0;s<openSort.length;s++)openSort[s].classList.remove('is-open');
-                return;
-            }
-
-            // Закрываем открытые списки при клике вне них
-            if(!t.closest('.js-nav-group')){
-                var allNav=document.querySelectorAll('.js-nav-group.is-open');
-                for(var j=0;j<allNav.length;j++)allNav[j].classList.remove('is-open');
-            }
-            if(!t.closest('.js-xs-group')){
-                var allSort=document.querySelectorAll('.js-xs-group.is-open');
-                for(var k=0;k<allSort.length;k++)allSort[k].classList.remove('is-open');
-            }
-        },true);
         }
 
         function run(){
         try{ensureStyle();}catch(e){}
         try{hideByImage();}catch(e){}
         try{fixFilterButtons();}catch(e){}
-        try{installMenuFallback();}catch(e){}
         }
 
         if(document.readyState==='loading'){
@@ -216,6 +144,16 @@ struct ScopedWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = navigationAction.request.url else { decisionHandler(.allow); return }
+
+            // Блокируем паразитную перезагрузку той же самой страницы при клике по кнопкам фильтров / поиска / меню
+            if hasLoadedOnce,
+               navigationAction.navigationType == .other,
+               let currentURL = webView.url,
+               url.absoluteString == currentURL.absoluteString {
+                decisionHandler(.cancel)
+                return
+            }
+
             if navigationAction.navigationType == .linkActivated, isMovieURL(url) {
                 onMovieTap?(url)
                 decisionHandler(.cancel)
