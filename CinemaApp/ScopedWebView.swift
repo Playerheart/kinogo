@@ -17,7 +17,7 @@ struct ScopedWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "ScopedBlock_v24",
+            forIdentifier: "ScopedBlock_v25",
             encodedContentRuleList: ScopedWebView.blockRulesJSON
         ) { list, _ in
             if let list = list { config.userContentController.add(list) }
@@ -45,7 +45,9 @@ struct ScopedWebView: UIViewRepresentable {
         'img[src*="pinco"],img[src*="kysh"],img[src*="promocode"],img[src*="agl010"],img[src*="agl007"],img[src*="agl008"],img[src*="b5c1d2e8"],'+
         '[data-key="4ed59b8f-48b5-417a-9e88-3fb2deccafd1"],[data-adblock-hidden="1"]{display:none !important;}'+
         '.sliderWrap{margin:8px !important;box-sizing:border-box !important;}'+
-        '.catBlock{margin:8px !important;box-sizing:border-box !important;border-radius:10px !important;overflow:visible !important;}';
+        '.catBlock{margin:8px !important;box-sizing:border-box !important;border-radius:10px !important;overflow:visible !important;}'+
+        '.js-nav-group.is-open > .js-nav-content{display:block !important;}'+
+        '.js-xs-group.is-open > .xsort__options{display:block !important;}';
         document.head.appendChild(s);
         }
 
@@ -62,9 +64,56 @@ struct ScopedWebView: UIViewRepresentable {
         }
         }
 
+        function installMenuFallback(){
+        if(window.__menuFallbackInstalled)return;
+        window.__menuFallbackInstalled=true;
+        document.addEventListener('click',function(e){
+            var t=e.target;
+            if(!t||!t.closest)return;
+
+            // Разделы: Фильмы, По году, По странам, Сериалы, Дорамы
+            var navBtn=t.closest('.js-nav-button');
+            if(navBtn){
+                var grp=navBtn.closest('.js-nav-group');
+                if(grp){
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var wasOpen=grp.classList.contains('is-open');
+                    var all=document.querySelectorAll('.js-nav-group.is-open');
+                    for(var i=0;i<all.length;i++)all[i].classList.remove('is-open');
+                    if(!wasOpen)grp.classList.add('is-open');
+                }
+                return;
+            }
+
+            // Кнопка открытия списка сортировки
+            var sortBtn=t.closest('.js-xs-showsort');
+            if(sortBtn){
+                var sgrp=sortBtn.closest('.js-xs-group');
+                if(sgrp){
+                    e.preventDefault();
+                    e.stopPropagation();
+                    sgrp.classList.toggle('is-open');
+                }
+                return;
+            }
+
+            // Закрываем открытые списки при клике вне них
+            if(!t.closest('.js-nav-group')){
+                var allNav=document.querySelectorAll('.js-nav-group.is-open');
+                for(var j=0;j<allNav.length;j++)allNav[j].classList.remove('is-open');
+            }
+            if(!t.closest('.js-xs-group')){
+                var allSort=document.querySelectorAll('.js-xs-group.is-open');
+                for(var k=0;k<allSort.length;k++)allSort[k].classList.remove('is-open');
+            }
+        },true);
+        }
+
         function run(){
         try{ensureStyle();}catch(e){}
         try{hideByImage();}catch(e){}
+        try{installMenuFallback();}catch(e){}
         }
 
         if(document.readyState==='loading'){
@@ -98,7 +147,7 @@ struct ScopedWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
-        if uiView.url != url && context.coordinator.lastLoadedURL != url {
+        if context.coordinator.lastLoadedURL != url {
             context.coordinator.lastLoadedURL = url
             context.coordinator.initialURL = url
             context.coordinator.retryCount = 0
