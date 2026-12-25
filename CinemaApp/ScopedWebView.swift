@@ -17,7 +17,7 @@ struct ScopedWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "ScopedBlock_v25",
+            forIdentifier: "ScopedBlock_v26",
             encodedContentRuleList: ScopedWebView.blockRulesJSON
         ) { list, _ in
             if let list = list { config.userContentController.add(list) }
@@ -67,6 +67,13 @@ struct ScopedWebView: UIViewRepresentable {
         function installMenuFallback(){
         if(window.__menuFallbackInstalled)return;
         window.__menuFallbackInstalled=true;
+
+        // Предотвращаем submit формы от кнопок сортировки и фильтров без type="button"
+        var btns=document.querySelectorAll('.js-xs-showsort, .js-xf-filter-toggle, .js-xs-sort');
+        for(var b=0;b<btns.length;b++){
+            if(!btns[b].getAttribute('type'))btns[b].setAttribute('type','button');
+        }
+
         document.addEventListener('click',function(e){
             var t=e.target;
             if(!t||!t.closest)return;
@@ -93,6 +100,7 @@ struct ScopedWebView: UIViewRepresentable {
                 if(sgrp){
                     e.preventDefault();
                     e.stopPropagation();
+                    e.stopImmediatePropagation();
                     sgrp.classList.toggle('is-open');
                 }
                 return;
