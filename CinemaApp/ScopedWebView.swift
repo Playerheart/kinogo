@@ -17,7 +17,7 @@ struct ScopedWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "ScopedBlock_v27",
+            forIdentifier: "ScopedBlock_v29",
             encodedContentRuleList: ScopedWebView.blockRulesJSON
         ) { list, _ in
             if let list = list { config.userContentController.add(list) }
@@ -65,15 +65,27 @@ struct ScopedWebView: UIViewRepresentable {
         }
 
         function fixFilterButtons(){
-        var btns=document.querySelectorAll('.js-xs-showsort, .js-xf-filter-toggle, .js-xs-sort, .js-xf-reset, .js-xf-close, .js-xf-close-null, .js-xf-clear');
+        var btns=document.querySelectorAll('button:not([type])');
         for(var b=0;b<btns.length;b++){
-            if(!btns[b].getAttribute('type'))btns[b].setAttribute('type','button');
+            if(btns[b].closest('.search-box') || btns[b].closest('.header__search') || btns[b].getAttribute('data-action')) continue;
+            btns[b].setAttribute('type','button');
+        }
+        var filterBtns=document.querySelectorAll('.js-xs-showsort, .js-xf-filter-toggle, .js-xs-sort, .js-xf-reset, .js-xf-close, .js-xf-close-null, .js-xf-clear');
+        for(var f=0;f<filterBtns.length;f++){
+            filterBtns[f].setAttribute('type','button');
         }
         }
 
         function installMenuFallback(){
         if(window.__menuFallbackInstalled)return;
         window.__menuFallbackInstalled=true;
+
+        document.addEventListener('submit',function(e){
+            if(e.target && (e.target.closest('.xsort') || e.target.closest('.js-xf-groups') || e.target.closest('.xfilter-popup'))){
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        },true);
 
         document.addEventListener('click',function(e){
             var t=e.target;
@@ -173,6 +185,7 @@ struct ScopedWebView: UIViewRepresentable {
             context.coordinator.lastLoadedURL = url
             context.coordinator.initialURL = url
             context.coordinator.retryCount = 0
+            context.coordinator.hasLoadedOnce = false
             uiView.load(URLRequest(url: url))
         }
     }
@@ -186,6 +199,7 @@ struct ScopedWebView: UIViewRepresentable {
         var lastLoadedURL: URL?
         var initialURL: URL?
         var retryCount = 0
+        var hasLoadedOnce = false
         private let maxRetries = 4
 
         init(isLoading: Binding<Bool>) { self.isLoading = isLoading }
@@ -222,10 +236,13 @@ struct ScopedWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-            DispatchQueue.main.async { self.isLoading.wrappedValue = true }
+            if !hasLoadedOnce {
+                DispatchQueue.main.async { self.isLoading.wrappedValue = true }
+            }
         }
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             retryCount = 0
+            hasLoadedOnce = true
             DispatchQueue.main.async { self.isLoading.wrappedValue = false }
         }
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -233,7 +250,7 @@ struct ScopedWebView: UIViewRepresentable {
         }
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             DispatchQueue.main.async { self.isLoading.wrappedValue = false }
-            guard let u = initialURL, retryCount < maxRetries else { return }
+            guard !hasLoadedOnce, let u = initialURL, retryCount < maxRetries else { return }
             retryCount += 1
             let delay = Double(retryCount) * 1.5
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
