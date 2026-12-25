@@ -17,7 +17,7 @@ struct ScopedWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "ScopedBlock_v23",
+            forIdentifier: "ScopedBlock_v24",
             encodedContentRuleList: ScopedWebView.blockRulesJSON
         ) { list, _ in
             if let list = list { config.userContentController.add(list) }
@@ -35,8 +35,7 @@ struct ScopedWebView: UIViewRepresentable {
         s.innerHTML=
         '.app-download,.app-download.full-b,.video-block-strip,'+
         '.shareUs,.sectionComments,.seoTip,.mylist,.dwnl,'+
-        '#sideBar,.footerWrap,'+
-        '.xSortBox,.xSort,'+
+        '.footerWrap,'+
         '#eruda,.__chobitsu-hide__,'+
         'a.moved-tg,.moved,.moved2,.yellow-banner,.luxury-banner,.usermark__panel,'+
         '.rocketme_brand_block,.rocketme_brand_block_brand,.rocketme_brand_site_container,.rocketme_brand_image,'+
@@ -124,6 +123,7 @@ struct ScopedWebView: UIViewRepresentable {
             let s = url.absoluteString
             if s.range(of: #"/page/\d+/"#, options: .regularExpression) != nil { return false }
             if s.contains("do=search") { return false }
+            if s.contains("xfsearch") || s.contains("dle_sort") { return false }
             let pattern = AppConfig.profile.movieURLRegex
             return s.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
         }
