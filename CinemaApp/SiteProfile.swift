@@ -72,7 +72,7 @@ struct SiteProfile: Codable, Equatable {
         playerHosts: ["cinemar","kodik","alloha","bazon","videocdn","sibnet","aniboom","hdvb","vadbam","pleer"]
     )
 
-    /// Встроенный профиль для kinogo2027.biz (шаблон с .shortstory / .fullstory__title / .description__block).
+    /// Встроенный профиль для kinogo2027.biz (шаблон с .shortstory / .fullstory__title / .persons__list / .relatednews__content).
     static let kinogo2027 = SiteProfile(
         catalogCard: ".shortstory",
         catalogTitleLink: "div.shortstory__title a",
@@ -87,10 +87,10 @@ struct SiteProfile: Codable, Equatable {
         detailInfoSpans: "div.m_info > div.d-flex, .shortStoryBody .sInfo span",
         detailFDop: "div.m_info > div.d-flex",
         detailDescription: "div.description__block",
-        detailActorsContainer: ".cast-poster, .cast .sInfo span",
+        detailActorsContainer: ".persons__list a.js-person, .persons__list a.persons__item",
         detailPlayersTabs: ".js-player-tabs li[data-src], .player-tabs li[data-src], li[data-src]",
         detailPlayersContainer: ".js-player-container iframe, iframe",
-        detailRelated: ".relatednews__content a.relatednews__item, .viewMore-wrap .relatedItem a",
+        detailRelated: ".relatednews__content a.relatednews__item",
 
         movieURLRegex: "/\\d+-[a-z0-9\\-]+\\.html",
         playerHosts: ["cinemar","kodik","alloha","bazon","videocdn","sibnet","aniboom","hdvb","vadbam","pleer"]
