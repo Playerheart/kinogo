@@ -135,6 +135,20 @@ enum ExtractionScripts {
                 if (u.charAt(0) === '/') return 'https://' + BASE_HOST + u;
                 return u;
             }
+            function pickImg(el) {
+                if (!el) return '';
+                var attrs = ['data-bg', 'data-src', 'data-lazy-src', 'data-original', 'src'];
+                for (var i = 0; i < attrs.length; i++) {
+                    var v = el.getAttribute(attrs[i]) || '';
+                    if (v && v.indexOf('dot.gif') === -1 && v.indexOf('data:') !== 0 && v.indexOf('noposter') === -1) {
+                        return norm(v);
+                    }
+                }
+                var style = el.getAttribute('style') || '';
+                var m = style.match(/url\\(['"]?([^'"\\)]+)['"]?\\)/);
+                if (m && m[1] && m[1].indexOf('data:') !== 0) return norm(m[1]);
+                return '';
+            }
 
             var out = {
                 title: '', poster: '', description: '',
@@ -222,12 +236,7 @@ enum ExtractionScripts {
             // ---- Poster ----
             if (!out.poster) {
                 var posterImg = document.querySelector(PROFILE.posterImg);
-                if (posterImg) {
-                    var psrc = posterImg.getAttribute('src') || posterImg.getAttribute('data-src') || '';
-                    if (psrc && psrc.indexOf('dot.gif') === -1 && psrc.indexOf('noposter') === -1) {
-                        out.poster = norm(psrc);
-                    }
-                }
+                if (posterImg) out.poster = pickImg(posterImg);
             } else {
                 out.poster = norm(out.poster);
             }
@@ -315,33 +324,31 @@ enum ExtractionScripts {
             var castSpans = document.querySelectorAll(PROFILE.actorsContainer);
             for (var ci = 0; ci < castSpans.length; ci++) {
                 var aEl = castSpans[ci];
-                var name = (aEl.getAttribute('title') || aEl.textContent || '').trim();
+                var linkEl = (aEl.tagName === 'A') ? aEl : (aEl.querySelector('a') || aEl.closest('a'));
+                var name = (aEl.getAttribute('title') || (linkEl && linkEl.getAttribute('title')) || aEl.textContent || '').trim();
                 name = name.replace(/\\s+/g, ' ');
                 if (!name || seenA[name]) continue;
 
-                // Пытаемся вытащить фото из background-image в дочернем элементе
                 var photo = '';
                 try {
                     var fotoEl = aEl.querySelector('.persons__foto, [class*="photo"], [class*="foto"]');
-                    if (fotoEl) {
-                        var style = fotoEl.getAttribute('style') || '';
-                        var m = style.match(/url\\(['"]?([^'"\\)]+)['"]?\\)/);
-                        if (m && m[1]) photo = norm(m[1]);
-                    }
+                    if (fotoEl) photo = pickImg(fotoEl);
                     if (!photo) {
                         var imgInA = aEl.querySelector('img');
-                        if (imgInA) {
-                            var ii = imgInA.getAttribute('src') || imgInA.getAttribute('data-src') || '';
-                            if (ii && ii.indexOf('dot.gif') === -1) photo = norm(ii);
-                        }
+                        if (imgInA) photo = pickImg(imgInA);
+                    }
+                    if (!photo && aEl.parentElement) {
+                        var imgInParent = aEl.parentElement.querySelector('img');
+                        if (imgInParent) photo = pickImg(imgInParent);
                     }
                 } catch(e) {}
 
+                var aUrl = linkEl ? norm(linkEl.getAttribute('href') || '') : norm(aEl.getAttribute('href') || '');
                 seenA[name] = true;
                 out.actors.push({
                     name: name,
                     photo: photo,
-                    url: norm(aEl.getAttribute('href') || '')
+                    url: aUrl
                 });
             }
 
@@ -392,13 +399,11 @@ enum ExtractionScripts {
                 if (!rHref || seenR[rHref]) continue;
                 seenR[rHref] = true;
 
-                var rImg = rel.querySelector('img');
                 var rPoster = '';
-                if (rImg) {
-                    var rsrc = rImg.getAttribute('data-src') || rImg.getAttribute('src') || '';
-                    if (rsrc && rsrc.indexOf('dot.gif') === -1) rPoster = norm(rsrc);
-                }
-                // Название: сначала атрибут title, потом текст, минус картинки
+                var rImg = rel.querySelector('img') || (rel.parentElement && rel.parentElement.querySelector('img'));
+                if (rImg) rPoster = pickImg(rImg);
+                if (!rPoster) rPoster = pickImg(rel);
+
                 var rTitle = (rel.getAttribute('title') || '').trim();
                 if (!rTitle) {
                     rTitle = (rel.textContent || '').trim().replace(/\\s+/g, ' ');
