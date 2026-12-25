@@ -17,7 +17,7 @@ struct ScopedWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "ScopedBlock_v26",
+            forIdentifier: "ScopedBlock_v27",
             encodedContentRuleList: ScopedWebView.blockRulesJSON
         ) { list, _ in
             if let list = list { config.userContentController.add(list) }
@@ -64,19 +64,25 @@ struct ScopedWebView: UIViewRepresentable {
         }
         }
 
+        function fixFilterButtons(){
+        var btns=document.querySelectorAll('.js-xs-showsort, .js-xf-filter-toggle, .js-xs-sort, .js-xf-reset, .js-xf-close, .js-xf-close-null, .js-xf-clear');
+        for(var b=0;b<btns.length;b++){
+            if(!btns[b].getAttribute('type'))btns[b].setAttribute('type','button');
+        }
+        }
+
         function installMenuFallback(){
         if(window.__menuFallbackInstalled)return;
         window.__menuFallbackInstalled=true;
 
-        // Предотвращаем submit формы от кнопок сортировки и фильтров без type="button"
-        var btns=document.querySelectorAll('.js-xs-showsort, .js-xf-filter-toggle, .js-xs-sort');
-        for(var b=0;b<btns.length;b++){
-            if(!btns[b].getAttribute('type'))btns[b].setAttribute('type','button');
-        }
-
         document.addEventListener('click',function(e){
             var t=e.target;
             if(!t||!t.closest)return;
+
+            // Если клик по кнопке фильтра или внутри попапа фильтра — не мешаем родному JS сайта
+            if(t.closest('.js-xf-filter-toggle') || t.closest('.js-xf-filter') || t.closest('.xfilter-popup') || t.closest('.js-xf-reset')){
+                return;
+            }
 
             // Разделы: Фильмы, По году, По странам, Сериалы, Дорамы
             var navBtn=t.closest('.js-nav-button');
@@ -106,6 +112,13 @@ struct ScopedWebView: UIViewRepresentable {
                 return;
             }
 
+            // Выбор пункта сортировки — закрываем меню, но даём родному JS сработать
+            if(t.closest('.js-xs-sort')){
+                var openSort=document.querySelectorAll('.js-xs-group.is-open');
+                for(var s=0;s<openSort.length;s++)openSort[s].classList.remove('is-open');
+                return;
+            }
+
             // Закрываем открытые списки при клике вне них
             if(!t.closest('.js-nav-group')){
                 var allNav=document.querySelectorAll('.js-nav-group.is-open');
@@ -121,6 +134,7 @@ struct ScopedWebView: UIViewRepresentable {
         function run(){
         try{ensureStyle();}catch(e){}
         try{hideByImage();}catch(e){}
+        try{fixFilterButtons();}catch(e){}
         try{installMenuFallback();}catch(e){}
         }
 
