@@ -3,7 +3,7 @@ import Foundation
 enum AppConfig {
     private static let hostKey = "AppConfig.host"
     private static let cachedProfilesKey = "AppConfig.cachedProfiles"
-    static let defaultHost = "kinogo.family"
+    static let defaultHost = "kinogo2027.biz"
 
     // MARK: - Host
 
