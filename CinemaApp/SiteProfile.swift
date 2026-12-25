@@ -72,6 +72,30 @@ struct SiteProfile: Codable, Equatable {
         playerHosts: ["cinemar","kodik","alloha","bazon","videocdn","sibnet","aniboom","hdvb","vadbam","pleer"]
     )
 
+    /// Встроенный профиль для kinogo2027.biz (шаблон с .shortstory / .fullstory__title / .description__block).
+    static let kinogo2027 = SiteProfile(
+        catalogCard: ".shortstory",
+        catalogTitleLink: "div.shortstory__title a",
+        catalogPosterImg: "div.shortstory__poster img",
+        catalogRating: ".ratingStats, .rating__votes",
+        catalogInfoSpans: "div.m_info > div.d-flex, .sInfo span",
+        catalogYearFromTitle: true,
+        catalogMaxCards: 200,
+
+        detailH1: "div.fullstory__title h1, h1",
+        detailPosterImg: ".fullstory__poster img, div.shortstory__poster img, .sPoster img",
+        detailInfoSpans: "div.m_info > div.d-flex, .shortStoryBody .sInfo span",
+        detailFDop: "div.m_info > div.d-flex",
+        detailDescription: "div.description__block",
+        detailActorsContainer: ".cast-poster, .cast .sInfo span",
+        detailPlayersTabs: ".js-player-tabs li[data-src], .player-tabs li[data-src], li[data-src]",
+        detailPlayersContainer: ".js-player-container iframe, iframe",
+        detailRelated: ".relatednews__content a.relatednews__item, .viewMore-wrap .relatedItem a",
+
+        movieURLRegex: "/\\d+-[a-z0-9\\-]+\\.html",
+        playerHosts: ["cinemar","kodik","alloha","bazon","videocdn","sibnet","aniboom","hdvb","vadbam","pleer"]
+    )
+
     static let builtIn: [String: SiteProfile] = [
         "kinogo.family":  .default,
         "kinogo.luxury":  .default,
@@ -79,6 +103,7 @@ struct SiteProfile: Codable, Equatable {
         "kinogo.mu":      .default,
         "mix.kinogo.mu":  .default,
         "kinogo2026.com": .kinogo2026,
+        "kinogo2027.biz": .kinogo2027,
     ]
 
     var jsonString: String {
